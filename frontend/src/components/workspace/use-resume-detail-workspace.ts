@@ -31,9 +31,9 @@ import { useResumeAgentDraft } from "@/hooks/use-resume-agent-draft";
 import { isAbortError } from "@/lib/api-client";
 import { notifyApiError } from "@/lib/api-error-notifier";
 import {
-  createTemplateSettings,
   getTemplateById,
   getTemplateCatalog,
+  resolveResumeTemplate,
 } from "@/lib/templates";
 import type { PreparedResumeDetailRouteData } from "@/lib/workspace-route-data";
 import { getResumePath } from "@/lib/workspace-route";
@@ -246,14 +246,8 @@ export function useResumeDetailWorkspace({
   );
 
   const baseTemplate = getTemplateById(templateCatalog, session.template);
-  const activeTemplate = useMemo<ResumeTemplateDefinition>(
-    () => ({
-      ...baseTemplate,
-      settings: createTemplateSettings(baseTemplate.preset, {
-        ...baseTemplate.settings,
-        ...(session.templateSettings ?? {}),
-      }),
-    }),
+  const activeTemplate = useMemo(
+    () => resolveResumeTemplate(baseTemplate, session.templateSettings),
     [baseTemplate, session.templateSettings],
   );
   const hasTemplateStyleOverrides =
@@ -266,13 +260,10 @@ export function useResumeDetailWorkspace({
   const historyPreviewTemplate = useMemo(
     () =>
       historyTemplate && save.historyVersion
-        ? {
-            ...historyTemplate,
-            settings: createTemplateSettings(historyTemplate.preset, {
-              ...historyTemplate.settings,
-              ...(save.historyVersion.resume.templateSettings ?? {}),
-            }),
-          }
+        ? resolveResumeTemplate(
+            historyTemplate,
+            save.historyVersion.resume.templateSettings,
+          )
         : null,
     [historyTemplate, save.historyVersion],
   );
@@ -397,13 +388,10 @@ export function useResumeDetailWorkspace({
   const previewTemplate = useMemo(
     () =>
       documentCommands.previewStyle
-        ? {
-            ...activeTemplate,
-            settings: createTemplateSettings(activeTemplate.preset, {
-              ...activeTemplate.settings,
-              ...documentCommands.previewStyle.templateSettings,
-            }),
-          }
+        ? resolveResumeTemplate(
+            activeTemplate,
+            documentCommands.previewStyle.templateSettings,
+          )
         : activeTemplate,
     [activeTemplate, documentCommands.previewStyle],
   );
@@ -501,6 +489,7 @@ export function useResumeDetailWorkspace({
       toggleSection: session.toggleSection,
       updateContent: session.updateContent,
       setTitleDialogOpen: documentCommands.setTitleDialogOpen,
+      updateSectionLineHeight: session.updateSectionLineHeight,
       updateTemplateSettings: documentCommands.updateTemplateSettings,
       updateTypography: (typography) => session.updateStyle({ typography }),
     },

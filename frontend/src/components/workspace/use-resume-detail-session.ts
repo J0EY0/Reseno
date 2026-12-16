@@ -25,6 +25,31 @@ type ResumeStyle = Pick<ResumeWorkspaceItem, "templateSettings" | "typography">;
 type ResumeStyleUpdate =
   Partial<ResumeStyle> | ((current: ResumeStyle) => Partial<ResumeStyle>);
 
+function withSectionLineHeights(
+  settings: ResumeStyle["templateSettings"],
+  heights: Record<string, number>,
+) {
+  if (Object.keys(heights).length) {
+    return { ...settings, sectionLineHeights: heights };
+  }
+  const remaining = { ...settings };
+  delete remaining.sectionLineHeights;
+  return Object.keys(remaining).length ? remaining : null;
+}
+
+function retainSectionLineHeights(
+  settings: ResumeStyle["templateSettings"],
+  sections: ResumeSection[],
+) {
+  if (!settings?.sectionLineHeights) return settings;
+  const ids = new Set(["basic", ...sections.map((section) => section.id)]);
+  const entries = Object.entries(settings.sectionLineHeights);
+  const kept = entries.filter(([id]) => ids.has(id));
+  return kept.length === entries.length
+    ? settings
+    : withSectionLineHeights(settings, Object.fromEntries(kept));
+}
+
 interface ResumeDetailSessionOptions {
   initialResume: ResumeWorkspaceItem | null;
 }
@@ -129,7 +154,19 @@ export function useResumeDetailSession({
       updateDocument((current) => {
         const resume =
           typeof update === "function" ? update(current.resume) : update;
-        return resume === current.resume ? current : { ...current, resume };
+        if (resume === current.resume) return current;
+
+        return {
+          ...current,
+          resume,
+          templateSettings:
+            resume.sections === current.resume.sections
+              ? current.templateSettings
+              : retainSectionLineHeights(
+                  current.templateSettings,
+                  resume.sections,
+                ),
+        };
       }, historyGroup);
     },
     [updateDocument],
@@ -151,7 +188,12 @@ export function useResumeDetailSession({
         ...current,
         template: template.id,
         typography: template.typography,
-        templateSettings: template.settings,
+        templateSettings: current.templateSettings?.sectionLineHeights
+          ? {
+              ...template.settings,
+              sectionLineHeights: current.templateSettings.sectionLineHeights,
+            }
+          : template.settings,
       }));
     },
     [updateDocument],
@@ -170,16 +212,43 @@ export function useResumeDetailSession({
     [updateDocument],
   );
 
+  const updateSectionLineHeight = useCallback(
+    (sectionId: string, value: number | null) => {
+      updateDocument(
+        (current) => {
+          if (
+            sectionId !== "basic" &&
+            !current.resume.sections.some((section) => section.id === sectionId)
+          ) {
+            return current;
+          }
+          const heights = { ...current.templateSettings?.sectionLineHeights };
+          if (value === null) delete heights[sectionId];
+          else heights[sectionId] = value;
+          return {
+            ...current,
+            templateSettings: withSectionLineHeights(
+              current.templateSettings,
+              heights,
+            ),
+          };
+        },
+        value === null ? undefined : `style:lineHeight:${sectionId}`,
+      );
+    },
+    [updateDocument],
+  );
+
   const applyAgentResume = useCallback(
     (resume: ResumeData) => {
-      updateDocument((current) => ({ ...current, resume }));
+      updateContent(resume);
       setSession((current) => ({
         ...current,
         openSectionId: null,
         sectionNavigation: null,
       }));
     },
-    [updateDocument],
+    [updateContent],
   );
 
   const addSection = useCallback(
@@ -205,14 +274,9 @@ export function useResumeDetailSession({
 
   const removeSection = useCallback(
     (id: string) => {
-      updateDocument((current) => ({
+      updateContent((current) => ({
         ...current,
-        resume: {
-          ...current.resume,
-          sections: current.resume.sections.filter(
-            (section) => section.id !== id,
-          ),
-        },
+        sections: current.sections.filter((section) => section.id !== id),
       }));
       setSession((current) =>
         current.document
@@ -224,7 +288,7 @@ export function useResumeDetailSession({
           : current,
       );
     },
-    [updateDocument],
+    [updateContent],
   );
 
   const finishHistoryGroup = useCallback(() => {
@@ -307,6 +371,7 @@ export function useResumeDetailSession({
     typography: document?.typography ?? defaultTypography,
     toggleSection,
     updateContent,
+    updateSectionLineHeight,
     updateStyle,
   };
 }

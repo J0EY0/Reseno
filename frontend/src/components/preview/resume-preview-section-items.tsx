@@ -26,6 +26,7 @@ import type {
   RenderableSectionItem,
 } from "@/lib/resume-sections";
 import { isRichTextEmpty } from "@/lib/rich-text";
+import { getSectionLineHeight } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 import type {
   ResumeDraftDiff,
@@ -40,6 +41,7 @@ interface SectionItemsProps {
   deletedItemDiffs?: ResumeDraftDiff[];
   itemDiffById?: Map<string, ItemDiffLookup>;
   items: RenderableSectionItem[];
+  lineHeight?: number;
   settings: ResumeTemplateSettings;
   t: AppMessages;
 }
@@ -159,6 +161,7 @@ function TimelineItems({
   items,
   kind,
   layout,
+  lineHeight,
   settings,
   t,
 }: SectionItemsProps & {
@@ -172,7 +175,7 @@ function TimelineItems({
     <div
       className="relative grid"
       data-resume-items-list="true"
-      style={{ gap: `${settings.itemGap}em` }}
+      style={{ gap: `${settings.itemGap}em`, lineHeight }}
     >
       {items.map((item) => (
         <Fragment key={item.id}>
@@ -265,6 +268,11 @@ export function SectionItems({
   t: AppMessages;
 }) {
   const visibleItems = items ?? getRenderableItems(section);
+  const lineHeight = getSectionLineHeight(settings, section.id);
+  const itemSettings =
+    lineHeight === undefined
+      ? settings
+      : { ...settings, bodyLineHeight: lineHeight };
 
   if (section.kind === "simple_list") {
     const item = visibleItems[0];
@@ -276,7 +284,7 @@ export function SectionItems({
       <SimpleListContent
         item={item}
         t={t}
-        settings={settings}
+        settings={itemSettings}
         diff={itemDiffById?.get(item.id)}
         layout={layout.listItemLayout}
       />
@@ -288,8 +296,9 @@ export function SectionItems({
       items={visibleItems}
       enableContactLinks={enableContactLinks}
       kind={section.kind}
+      lineHeight={lineHeight}
       t={t}
-      settings={settings}
+      settings={itemSettings}
       itemDiffById={itemDiffById}
       layout={
         layout.sectionItemLayouts[section.kind] ?? layout.timelineItemLayout

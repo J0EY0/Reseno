@@ -1,10 +1,18 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import { ResourceErrorBoundary } from "@/components/resource-error-boundary";
 import type { EditorSortActivator } from "@/components/editor/use-editor-sortable";
 import { EditorCollapseButton } from "@/components/editor/editor-collapse-button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import type { AppMessages } from "@/i18n";
+import type { SectionLineSpacingOptions } from "./section-line-spacing";
+
+const SectionLineSpacing = lazy(() =>
+  import("./section-line-spacing").then(({ SectionLineSpacing }) => ({
+    default: SectionLineSpacing,
+  })),
+);
 
 export function EditorCardShell({
   sectionId,
@@ -15,6 +23,7 @@ export function EditorCardShell({
   collapsed,
   onToggle,
   headerAction,
+  lineSpacing,
   sort,
   children,
 }: {
@@ -26,6 +35,10 @@ export function EditorCardShell({
   collapsed: boolean;
   onToggle: () => void;
   headerAction?: ReactNode;
+  lineSpacing?: SectionLineSpacingOptions & {
+    t: AppMessages;
+    sectionId: string;
+  };
   sort?: EditorSortActivator;
   children: ReactNode;
 }) {
@@ -69,9 +82,16 @@ export function EditorCardShell({
             </Title>
           </h3>
           <div className="flex shrink-0 items-center">
-            {headerAction ? (
-              <div className="editor-heading-actions">
+            {headerAction || lineSpacing ? (
+              <div className="editor-heading-actions flex items-center">
                 <ResourceErrorBoundary className="fixed bottom-4 right-4 z-50 max-w-sm bg-background shadow-lg">
+                  {lineSpacing && (
+                    <Suspense
+                      fallback={<span className="size-8" aria-hidden="true" />}
+                    >
+                      <SectionLineSpacing {...lineSpacing} title={title} />
+                    </Suspense>
+                  )}
                   {headerAction}
                 </ResourceErrorBoundary>
               </div>

@@ -1,8 +1,8 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
+import { FormatSliderField, LineSpacingField } from "./format-slider-field";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -17,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Slider } from "@/components/ui/slider";
 import {
   Tooltip,
   TooltipContent,
@@ -48,130 +47,6 @@ const fontLabels: Record<
   times: "fontTimes",
   plex: "fontPlex",
 };
-
-function formatControlNumber(value: number, precision: number) {
-  const formattedValue = value.toFixed(precision);
-
-  return formattedValue.includes(".")
-    ? formattedValue.replace(/\.?0+$/, "")
-    : formattedValue;
-}
-
-function FormatSliderField({
-  label,
-  value,
-  min,
-  max,
-  step,
-  suffix,
-  displayMultiplier = 1,
-  displayPrecision,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  suffix?: string;
-  displayMultiplier?: number;
-  displayPrecision?: number;
-  onChange: (value: number) => void;
-}) {
-  const valuePrecision = step < 1 ? 2 : 0;
-  const presentationPrecision = displayPrecision ?? valuePrecision;
-  // The slider owns the canonical value. Unit conversion is presentation-only
-  // so committing the text field cannot accumulate conversion drift.
-  const formatDisplayValue = (nextValue: number) =>
-    formatControlNumber(nextValue * displayMultiplier, presentationPrecision);
-  const [inputValue, setInputValue] = useState(() =>
-    formatControlNumber(value * displayMultiplier, presentationPrecision),
-  );
-
-  useEffect(() => {
-    setInputValue(
-      formatControlNumber(value * displayMultiplier, presentationPrecision),
-    );
-  }, [displayMultiplier, presentationPrecision, value]);
-
-  function commitInputValue(nextInputValue: string) {
-    if (!nextInputValue.trim()) {
-      setInputValue(formatDisplayValue(value));
-      return;
-    }
-
-    const parsedValue = Number(nextInputValue) / displayMultiplier;
-
-    if (!Number.isFinite(parsedValue)) {
-      setInputValue(formatDisplayValue(value));
-      return;
-    }
-
-    const clampedValue = Math.min(max, Math.max(min, parsedValue));
-    const steppedValue = Math.round((clampedValue - min) / step) * step + min;
-    const nextValue = Number(
-      Math.min(max, Math.max(min, steppedValue)).toFixed(valuePrecision),
-    );
-
-    setInputValue(formatDisplayValue(nextValue));
-    onChange(nextValue);
-  }
-
-  return (
-    <div className="grid gap-2 py-1">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        <div className="flex items-center gap-0.5">
-          <Input
-            aria-label={label}
-            inputMode="decimal"
-            value={inputValue}
-            className="h-7 w-14 rounded-md border-0 bg-muted/60 px-1.5 py-0 text-center text-sm tabular-nums text-muted-foreground shadow-none focus-visible:border-transparent focus-visible:ring-1"
-            onBlur={(event) => commitInputValue(event.currentTarget.value)}
-            onChange={(event) => {
-              const nextValue = event.currentTarget.value;
-
-              if (/^\d*\.?\d*$/.test(nextValue)) {
-                setInputValue(nextValue);
-              }
-            }}
-            onFocus={(event) => event.currentTarget.select()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitInputValue(event.currentTarget.value);
-                event.currentTarget.blur();
-              }
-
-              if (event.key === "Escape") {
-                event.preventDefault();
-                setInputValue(formatDisplayValue(value));
-                event.currentTarget.blur();
-              }
-            }}
-          />
-          {suffix ? (
-            <span className="text-sm tabular-nums text-muted-foreground">
-              {suffix}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <Slider
-        className="[&_[data-slot=slider-thumb]]:size-3.5 [&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-muted/70"
-        min={min}
-        max={max}
-        step={step}
-        value={[value]}
-        onValueChange={([nextValue]) => {
-          if (typeof nextValue === "number") {
-            onChange(nextValue);
-          }
-        }}
-      />
-    </div>
-  );
-}
 
 export function ResumeFormatPopover({
   compact = false,
@@ -369,15 +244,10 @@ export function ResumeFormatPopover({
               })
             }
           />
-          <FormatSliderField
+          <LineSpacingField
             label={t.lineSpacing}
             value={settings.bodyLineHeight}
-            min={1.1}
-            max={2.2}
-            step={0.05}
-            suffix="pt"
-            displayMultiplier={getResumeFontSizeInPoints(typography.fontSize)}
-            displayPrecision={1}
+            fontSize={typography.fontSize}
             onChange={(value) =>
               onTemplateSettingsChange({ bodyLineHeight: value })
             }

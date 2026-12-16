@@ -16,8 +16,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function isStableEntry([key, value]: [string, unknown]) {
-  return !volatileWorkspaceFields.has(key) && typeof value !== "undefined";
+// Only filter the workspace root. A key like "theme" can also be a section ID
+// in the resume's sectionLineHeights map.
+function workspaceContent(
+  item: ResumeWorkspaceItem | ResumeTemplateDefinition | null,
+) {
+  return (
+    item &&
+    Object.fromEntries(
+      Object.entries(item).filter(([key]) => !volatileWorkspaceFields.has(key)),
+    )
+  );
+}
+
+function isDefinedEntry([, value]: [string, unknown]) {
+  return value !== undefined;
 }
 
 function countStableValueChanges(before: unknown, after: unknown): number {
@@ -37,8 +50,8 @@ function countStableValueChanges(before: unknown, after: unknown): number {
   }
 
   if (isRecord(before) && isRecord(after)) {
-    const beforeEntries = Object.entries(before).filter(isStableEntry);
-    const afterEntries = Object.entries(after).filter(isStableEntry);
+    const beforeEntries = Object.entries(before).filter(isDefinedEntry);
+    const afterEntries = Object.entries(after).filter(isDefinedEntry);
     const beforeByKey = new Map(beforeEntries);
     const afterByKey = new Map(afterEntries);
     const keys = new Set([...beforeByKey.keys(), ...afterByKey.keys()]);
@@ -62,32 +75,32 @@ function countStableValueChanges(before: unknown, after: unknown): number {
   return 1;
 }
 
-function createStableFingerprint(value: unknown) {
-  return JSON.stringify(value, (key, entryValue) =>
-    volatileWorkspaceFields.has(key) ? undefined : entryValue,
-  );
-}
-
 export function createResumeFingerprint(item: ResumeWorkspaceItem | null) {
-  return item ? createStableFingerprint(item) : "";
+  return item ? JSON.stringify(workspaceContent(item)) : "";
 }
 
 export function createTemplateFingerprint(
   item: ResumeTemplateDefinition | null,
 ) {
-  return item ? createStableFingerprint(item) : "";
+  return item ? JSON.stringify(workspaceContent(item)) : "";
 }
 
 export function countResumeChanges(
   before: ResumeWorkspaceItem | null,
   after: ResumeWorkspaceItem | null,
 ) {
-  return countStableValueChanges(before, after);
+  return countStableValueChanges(
+    workspaceContent(before),
+    workspaceContent(after),
+  );
 }
 
 export function countTemplateChanges(
   before: ResumeTemplateDefinition | null,
   after: ResumeTemplateDefinition | null,
 ) {
-  return countStableValueChanges(before, after);
+  return countStableValueChanges(
+    workspaceContent(before),
+    workspaceContent(after),
+  );
 }

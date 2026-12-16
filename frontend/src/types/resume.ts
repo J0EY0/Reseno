@@ -172,6 +172,8 @@ export interface ResumeTemplateSettings {
   sectionGap: number;
   itemGap: number;
   bodyLineHeight: number;
+  /** Resume-specific overrides keyed by section ID, including "basic". */
+  sectionLineHeights?: Record<string, number>;
   nameScale: number;
   sectionTitleScale: number;
   itemTitleScale: number;
