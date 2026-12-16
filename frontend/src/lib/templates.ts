@@ -4,6 +4,7 @@ import {
   getBuiltinTemplatePreset,
 } from "@/lib/template-presets";
 import { createId } from "@/lib/resume";
+import { isResumeNodeId } from "@/lib/resume-id";
 import { SECTION_RENDER_FAMILY } from "@/lib/resume-sections";
 import type {
   BuiltinResumeTemplateId,
@@ -16,11 +17,14 @@ import type {
   ResumeTemplateImageElement,
   ResumeTemplateImageFit,
   ResumeTemplateSettings,
+  ResumeTemplateSettingsOverrides,
   ResumeTimelineItemLayout,
   ResumeTimelineSectionKind,
   SectionKind,
 } from "@/types/resume";
 
+export const minBodyLineHeight = 1.1;
+export const maxBodyLineHeight = 2.2;
 export const resumeFontSizeOptions = [12, 14, 16, 18, 20] as const;
 
 export const timelineSectionKinds = Object.keys(SECTION_RENDER_FAMILY).filter(
@@ -37,6 +41,16 @@ const CSS_POINTS_PER_PIXEL = 72 / 96;
  */
 export function getResumeFontSizeInPoints(fontSize: number) {
   return Number((fontSize * CSS_POINTS_PER_PIXEL).toFixed(2));
+}
+
+export function getSectionLineHeight(
+  settings: ResumeTemplateSettings,
+  sectionId: string,
+) {
+  const heights = settings.sectionLineHeights;
+  return heights && Object.hasOwn(heights, sectionId)
+    ? heights[sectionId]
+    : undefined;
 }
 
 function clampNumber(value: number, min: number, max: number, step = 0.1) {
@@ -300,6 +314,12 @@ export function createTemplateSettings(
   overrides: Partial<ResumeTemplateSettings> = {},
 ): ResumeTemplateSettings {
   const defaults = getBuiltinTemplatePreset(preset).settings;
+  const sectionHeights = Object.entries(overrides.sectionLineHeights ?? {})
+    .filter(([id, value]) => isResumeNodeId(id) && Number.isFinite(value))
+    .map(([id, value]) => [
+      id,
+      clampNumber(value, minBodyLineHeight, maxBodyLineHeight, 0.05),
+    ]);
 
   return {
     pagePaddingTop: clampNumber(
@@ -329,10 +349,13 @@ export function createTemplateSettings(
     itemGap: clampNumber(overrides.itemGap ?? defaults.itemGap, 0.4, 1.8, 0.1),
     bodyLineHeight: clampNumber(
       overrides.bodyLineHeight ?? defaults.bodyLineHeight,
-      1.1,
-      2.2,
+      minBodyLineHeight,
+      maxBodyLineHeight,
       0.05,
     ),
+    ...(sectionHeights.length
+      ? { sectionLineHeights: Object.fromEntries(sectionHeights) }
+      : {}),
     nameScale: clampNumber(
       overrides.nameScale ?? defaults.nameScale,
       1.6,
@@ -387,6 +410,19 @@ export function createTemplateSettings(
       3,
       0.5,
     ),
+  };
+}
+
+export function resolveResumeTemplate(
+  template: ResumeTemplateDefinition,
+  overrides: ResumeTemplateSettingsOverrides | null,
+): ResumeTemplateDefinition {
+  return {
+    ...template,
+    settings: createTemplateSettings(template.preset, {
+      ...template.settings,
+      ...overrides,
+    }),
   };
 }
 

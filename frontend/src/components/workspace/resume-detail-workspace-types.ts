@@ -151,6 +151,7 @@ interface ResumeDetailWorkspaceCommands {
     historyGroup?: string,
   ) => void;
   setTitleDialogOpen: (open: boolean) => void;
+  updateSectionLineHeight: (sectionId: string, value: number | null) => void;
   updateTemplateSettings: (patch: Partial<ResumeTemplateSettings>) => void;
   updateTypography: (typography: ResumeTypographySettings) => void;
   cancelLeave: () => void;

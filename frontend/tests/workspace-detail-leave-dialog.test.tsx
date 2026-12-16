@@ -102,6 +102,7 @@ function createModel(): ResumeDetailWorkspaceModel {
       toggleSection: vi.fn(),
       updateContent: vi.fn(),
       setTitleDialogOpen: vi.fn(),
+      updateSectionLineHeight: vi.fn(),
       updateTemplateSettings: vi.fn(),
       updateTypography: vi.fn(),
       cancelLeave: vi.fn(),

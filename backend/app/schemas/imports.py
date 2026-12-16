@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -18,6 +18,8 @@ from app.services.template_presets import (
 
 JsonObject = dict[str, Any]
 HexColor = str
+BodyLineHeight = Annotated[float, Field(ge=1.1, le=2.2)]
+SectionId = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]+$")]
 
 
 def _add_builtin_template_id_schema(schema: dict[str, Any]) -> None:
@@ -43,7 +45,7 @@ class TemplateSettings(ArtifactModel):
     page_padding_bottom: float = Field(alias="pagePaddingBottom", ge=8, le=18)
     section_gap: float = Field(alias="sectionGap", ge=0.6, le=2.4)
     item_gap: float = Field(alias="itemGap", ge=0.4, le=1.8)
-    body_line_height: float = Field(alias="bodyLineHeight", ge=1.1, le=2.2)
+    body_line_height: BodyLineHeight = Field(alias="bodyLineHeight")
     name_scale: float = Field(alias="nameScale", ge=1.6, le=2.8)
     section_title_scale: float = Field(alias="sectionTitleScale", ge=0.75, le=1.6)
     item_title_scale: float = Field(alias="itemTitleScale", ge=0.85, le=1.4)
@@ -74,8 +76,11 @@ class TemplateSettingsOverrides(ArtifactModel):
     )
     section_gap: float | None = Field(default=None, alias="sectionGap", ge=0.6, le=2.4)
     item_gap: float | None = Field(default=None, alias="itemGap", ge=0.4, le=1.8)
-    body_line_height: float | None = Field(
-        default=None, alias="bodyLineHeight", ge=1.1, le=2.2
+    body_line_height: BodyLineHeight | None = Field(
+        default=None, alias="bodyLineHeight"
+    )
+    section_line_heights: dict[SectionId, BodyLineHeight] | None = Field(
+        default=None, alias="sectionLineHeights"
     )
     name_scale: float | None = Field(default=None, alias="nameScale", ge=1.6, le=2.8)
     section_title_scale: float | None = Field(

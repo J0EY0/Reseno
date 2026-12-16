@@ -1,5 +1,5 @@
 import { Check, Clock3, Trash2 } from "lucide-react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import { ResumeThumbnail } from "@/components/preview/resume-thumbnail";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { AppMessages } from "@/i18n";
 import { useLocalizedMessages } from "@/i18n/use-localized-messages";
 import { getRichTextPlainText } from "@/lib/rich-text";
+import { resolveResumeTemplate } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 import type {
   ResumeTemplateDefinition,
@@ -46,6 +47,10 @@ export const ResumeGalleryCard = memo(function ResumeGalleryCard({
     t.untitledResume;
   const preloadDetail = isSelecting ? undefined : onPreloadDetail;
   const documentMessages = useLocalizedMessages(item.documentLocale);
+  const previewTemplate = useMemo(
+    () => resolveResumeTemplate(template, item.templateSettings),
+    [template, item.templateSettings],
+  );
 
   return (
     <div data-gallery-item-id={item.id} className="group relative h-full">
@@ -115,7 +120,7 @@ export const ResumeGalleryCard = memo(function ResumeGalleryCard({
                     resume={item.resume}
                     fontFamily={item.typography.fontFamily}
                     fontSize={item.typography.fontSize}
-                    template={template}
+                    template={previewTemplate}
                   />
                 </div>
               ) : null}

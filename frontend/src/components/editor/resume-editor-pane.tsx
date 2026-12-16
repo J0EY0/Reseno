@@ -10,6 +10,7 @@ import {
 import { AddSectionPopover } from "@/components/editor/add-section-popover";
 import { BasicInfoCard } from "@/components/editor/basic-info-card";
 import { ResumeSectionCard } from "@/components/editor/resume-section-card";
+import type { SectionLineSpacingOptions } from "@/components/editor/section-line-spacing";
 import {
   useEditorSectionNavigation,
   type EditorSectionNavigation,
@@ -43,6 +44,7 @@ type ResumeEditorPaneProps = {
   documentT: AppMessages | null;
   disabled: boolean;
   resume: ResumeData;
+  lineSpacing: SectionLineSpacingOptions;
   updateContent: (
     update: (current: ResumeData) => ResumeData,
     historyGroup?: string,
@@ -61,6 +63,7 @@ export const ResumeEditorPane = memo(function ResumeEditorPane({
   documentT,
   disabled,
   resume,
+  lineSpacing,
   updateContent,
   openSectionId,
   sectionNavigation,
@@ -257,6 +260,7 @@ export const ResumeEditorPane = memo(function ResumeEditorPane({
           <>
             <BasicInfoCard
               t={t}
+              lineSpacing={lineSpacing}
               basic={resume.basic}
               collapsed={openSectionId !== "basic"}
               onToggle={() => toggleSection("basic")}
@@ -282,6 +286,7 @@ export const ResumeEditorPane = memo(function ResumeEditorPane({
                 <ResumeSectionCard
                   key={section.id}
                   t={t}
+                  lineSpacing={lineSpacing}
                   documentT={documentT}
                   section={section}
                   navigation={

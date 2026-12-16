@@ -255,6 +255,7 @@
   "fontSize": "字号",
   "pageMargin": "页边距",
   "lineSpacing": "行距",
+  "useResumeLineSpacing": "跟随整份简历的行距",
   "applyTemplate": "应用模板",
   "restoreTemplateDefaults": "恢复当前模板的默认设置",
   "templateDefaultsActive": "当前已是模板默认设置",

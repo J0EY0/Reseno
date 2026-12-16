@@ -16,6 +16,92 @@ const tracking = await vi.importActual<
 >("@/lib/workspace-change-tracking");
 
 describe("resume detail session", () => {
+  it("keeps line spacing with each section through edits, template changes and undo", () => {
+    const initial = createResumeDetailItem({
+      templateSettings: { bodyLineHeight: 1.5 },
+    });
+    initial.resume.sections = ["first", "second"].map((id) => ({
+      id,
+      kind: "experience",
+      title: "Work",
+      items: [],
+    }));
+    const { result } = renderHook(() =>
+      useResumeDetailSession({ initialResume: initial }),
+    );
+    const spacing = () => result.current.templateSettings?.sectionLineHeights;
+    act(() => {
+      result.current.updateSectionLineHeight("first", 1.25);
+      result.current.updateSectionLineHeight("first", 1.3);
+      result.current.updateSectionLineHeight("second", 2);
+    });
+    expect(spacing()).toEqual({ first: 1.3, second: 2 });
+    act(() => result.current.undo());
+    expect(spacing()).toEqual({ first: 1.3 });
+    act(() => result.current.undo());
+    expect(result.current.templateSettings).toEqual({ bodyLineHeight: 1.5 });
+    act(() => {
+      result.current.redo();
+      result.current.redo();
+      result.current.updateContent((resume) => ({
+        ...resume,
+        sections: resume.sections.toReversed(),
+      }));
+      result.current.applyTemplate(createResumeDetailTemplate("modern"));
+      result.current.updateSectionLineHeight("basic", 1.15);
+    });
+    expect(spacing()).toEqual({ first: 1.3, second: 2, basic: 1.15 });
+    act(() => result.current.removeSection("first"));
+    expect(spacing()).toEqual({ second: 2, basic: 1.15 });
+    act(() => result.current.undo());
+    expect(spacing()).toEqual({ first: 1.3, second: 2, basic: 1.15 });
+    act(() =>
+      result.current.applyAgentResume({ ...initial.resume, sections: [] }),
+    );
+    expect(spacing()).toEqual({ basic: 1.15 });
+    act(() => result.current.updateSectionLineHeight("basic", null));
+    expect(spacing()).toBeUndefined();
+    expect(initial.templateSettings).toEqual({ bodyLineHeight: 1.5 });
+  });
+
+  it("tracks spacing edits when a section ID matches a workspace preference", () => {
+    const initial = createResumeDetailItem({
+      templateSettings: { sectionLineHeights: { theme: 1.25 } },
+    });
+    initial.resume.sections = [
+      { id: "theme", kind: "experience", title: "Work", items: [] },
+    ];
+    const { result } = renderHook(() =>
+      useResumeDetailSession({ initialResume: initial }),
+    );
+    const original = result.current.fingerprint;
+    act(() => result.current.updateSectionLineHeight("theme", 1.75));
+    expect(result.current.fingerprint).not.toBe(original);
+    act(() => result.current.undo());
+    expect(result.current.fingerprint).toBe(original);
+  });
+
+  it("clears the last section override without changing another resume", () => {
+    const { result } = renderHook(() =>
+      useResumeDetailSession({
+        initialResume: createResumeDetailItem(),
+      }),
+    );
+    act(() => result.current.updateSectionLineHeight("basic", 2));
+    const saved = result.current.getSnapshot("saved")!;
+    act(() => result.current.updateSectionLineHeight("basic", null));
+    expect(result.current.templateSettings).toBeNull();
+    act(() =>
+      result.current.hydrate(createResumeDetailItem({ id: "resume-b" })),
+    );
+    expect(result.current.templateSettings).toBeNull();
+    expect(result.current.canUndo).toBe(false);
+    act(() => result.current.hydrate(saved));
+    expect(result.current.templateSettings).toEqual({
+      sectionLineHeights: { basic: 2 },
+    });
+  });
+
   it("applies template defaults and batches edits behind stable committed readers", () => {
     const initial = createResumeDetailItem();
     const { result } = renderHook(() =>

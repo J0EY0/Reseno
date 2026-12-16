@@ -27,6 +27,7 @@ import type { ResumeSection, SectionKind } from "@/types/resume";
 
 import { EditorCardShell } from "./editor-card-shell";
 import type { ResumeSectionAction } from "./resume-section-actions";
+import type { SectionLineSpacingOptions } from "./section-line-spacing";
 import { useEditorSortable } from "./use-editor-sortable";
 import type { EditorSectionNavigation } from "./use-editor-section-navigation";
 
@@ -59,6 +60,7 @@ type ResumeSectionCardProps = {
   t: AppMessages;
   documentT: AppMessages | null;
   section: ResumeSection;
+  lineSpacing?: SectionLineSpacingOptions;
   navigation?: EditorSectionNavigation;
   collapsed: boolean;
   onToggle: () => void;
@@ -74,6 +76,7 @@ export function ResumeSectionCard({
   t,
   documentT,
   section,
+  lineSpacing,
   navigation,
   collapsed,
   onToggle,
@@ -164,6 +167,9 @@ export function ResumeSectionCard({
         toggleLabel={`${sectionTitle}: ${t.toggleSection}`}
         collapsed={collapsed}
         onToggle={() => startTransition(onToggle)}
+        lineSpacing={
+          lineSpacing && { ...lineSpacing, t, sectionId: section.id }
+        }
         headerAction={
           <div className="flex items-center">
             <Button

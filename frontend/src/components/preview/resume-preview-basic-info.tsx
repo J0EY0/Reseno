@@ -10,6 +10,7 @@ import {
   createContactHref,
   normalizeContactFieldType,
 } from "@/lib/contact-links";
+import { getSectionLineHeight } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 import type {
   ResumeBasicInfo,
@@ -130,6 +131,7 @@ export function StandardBasicInfo({
   settings,
   t,
 }: BasicInfoProps) {
+  const lineHeight = getSectionLineHeight(settings, "basic");
   const isProfile = layout.basicInfo === "profile";
   const isLeftAligned = layout.basicInfo === "left";
   const isSplit = layout.basicInfo === "split";
@@ -233,13 +235,12 @@ export function StandardBasicInfo({
         shouldFloatSideAvatar ? "flow-root" : "grid gap-4",
         isProfile && "overflow-hidden rounded-2xl px-5 py-5",
       )}
-      style={
-        isProfile
-          ? {
-              background: `linear-gradient(180deg, ${settings.dividerColor}18, transparent 68%)`,
-            }
-          : undefined
-      }
+      style={{
+        lineHeight,
+        background: isProfile
+          ? `linear-gradient(180deg, ${settings.dividerColor}18, transparent 68%)`
+          : undefined,
+      }}
     >
       {avatar && avatarPosition === "center" ? (
         <div className="grid justify-items-center gap-3 text-center">
@@ -288,7 +289,7 @@ export function StandardBasicInfo({
           data-resume-diff-label={getDiffLabel(summaryDiff, t)}
           style={{
             fontSize: `${settings.bodyScale}em`,
-            lineHeight: settings.bodyLineHeight,
+            lineHeight: lineHeight ?? settings.bodyLineHeight,
           }}
         >
           <ResumeDiffBadge
@@ -320,6 +321,7 @@ export function SidebarBasicInfo({
   settings,
   t,
 }: BasicInfoProps) {
+  const lineHeight = getSectionLineHeight(settings, "basic");
   const contactItems = getContactItems(basic);
   const headlineDiff = basicDiffByField?.get("headline");
   const summaryDiff = basicDiffByField?.get("summary");
@@ -337,7 +339,7 @@ export function SidebarBasicInfo({
     <aside
       data-resume-section-id="basic"
       className="flex min-h-[297mm] flex-col gap-8 px-7 py-10 text-white"
-      style={{ backgroundColor: settings.surfaceColor }}
+      style={{ backgroundColor: settings.surfaceColor, lineHeight }}
     >
       {avatar}
 
@@ -385,7 +387,7 @@ export function SidebarBasicInfo({
             className="grid gap-1.5 text-white/90"
             style={{
               fontSize: `${settings.metaScale}em`,
-              lineHeight: settings.bodyLineHeight,
+              lineHeight: lineHeight ?? settings.bodyLineHeight,
             }}
           >
             {contactItems.map((item) => (
@@ -419,7 +421,7 @@ export function SidebarBasicInfo({
             data-resume-diff-label={getDiffLabel(summaryDiff, t)}
             style={{
               fontSize: `${settings.bodyScale}em`,
-              lineHeight: settings.bodyLineHeight,
+              lineHeight: lineHeight ?? settings.bodyLineHeight,
             }}
           >
             <ResumeDiffBadge diff={summaryDiff} t={t} />

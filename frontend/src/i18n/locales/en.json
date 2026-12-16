@@ -255,6 +255,7 @@
   "fontSize": "Font Size",
   "pageMargin": "Page Margin",
   "lineSpacing": "Line Spacing",
+  "useResumeLineSpacing": "Use resume line spacing",
   "applyTemplate": "Apply Template",
   "restoreTemplateDefaults": "Restore current template defaults",
   "templateDefaultsActive": "Already using current template defaults",

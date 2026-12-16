@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ResumeFormatPopover } from "@/components/editor/resume-format-popover";
+import { SectionLineSpacing } from "@/components/editor/section-line-spacing";
 import { getTemplateEditorMessages } from "@/components/templates/editor/editor-messages";
 import { TemplateStyleTabs } from "@/components/templates/template-style-tabs";
 import { TemplateTypographyTab } from "@/components/templates/editor/typography-tab";
@@ -21,6 +22,53 @@ afterEach(() => {
   restore();
   vi.unstubAllGlobals();
 });
+
+it("keeps the inherited line spacing until a section is edited and can restore it", () => {
+  const t = getMessagesSync("zh");
+  const settings = {
+    ...createResumeDetailTemplate("minimal").settings,
+    bodyLineHeight: 1.5,
+  };
+  const props = {
+    t,
+    title: t.basicInfo,
+    sectionId: "basic",
+    fontSize: 16,
+    disabled: false,
+    onChange: vi.fn(),
+  };
+  const { rerender } = render(
+    <SectionLineSpacing {...props} settings={settings} />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: `${t.basicInfo}: ${t.lineSpacing}` }),
+  );
+  const field = screen.getByRole<HTMLInputElement>("textbox", {
+    name: t.lineSpacing,
+  });
+  const reset = screen.getByRole<HTMLButtonElement>("button", {
+    name: t.useResumeLineSpacing,
+  });
+  expect(field.value).toBe("18");
+  expect(reset.disabled).toBe(true);
+  fireEvent.blur(field);
+  expect(props.onChange).not.toHaveBeenCalled();
+
+  fireEvent.change(field, { target: { value: "24" } });
+  fireEvent.blur(field);
+  expect(props.onChange).toHaveBeenCalledExactlyOnceWith("basic", 2);
+  rerender(
+    <SectionLineSpacing
+      {...props}
+      settings={{ ...settings, sectionLineHeights: { basic: 2 } }}
+    />,
+  );
+  expect(field.value).toBe("24");
+  expect(reset.disabled).toBe(false);
+  fireEvent.click(reset);
+  expect(props.onChange).toHaveBeenLastCalledWith("basic", null);
+});
+
 it.each(["en", "zh"] as const)(
   "offers localized Noto font values from the actual resume format controls: %s",
   async (locale) => {

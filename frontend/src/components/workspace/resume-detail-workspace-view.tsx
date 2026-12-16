@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -64,6 +65,20 @@ function ResumeDetailContent({
       null,
   );
   const showDocumentSkeleton = state.showSkeleton || !documentMessages;
+  const lineSpacing = useMemo(
+    () => ({
+      settings: state.previewTemplate.settings,
+      fontSize: state.previewTypography.fontSize,
+      disabled: state.editing.disabled,
+      onChange: commands.updateSectionLineHeight,
+    }),
+    [
+      state.previewTemplate.settings,
+      state.previewTypography.fontSize,
+      state.editing.disabled,
+      commands.updateSectionLineHeight,
+    ],
+  );
   return (
     <ResumeWorkspaceColumns
       locale={locale}
@@ -84,6 +99,7 @@ function ResumeDetailContent({
               documentT={documentMessages}
               disabled={state.editing.disabled}
               resume={state.history.version?.resume.resume ?? state.resume}
+              lineSpacing={lineSpacing}
               updateContent={commands.updateContent}
               openSectionId={state.openSectionId}
               toggleSection={commands.toggleSection}

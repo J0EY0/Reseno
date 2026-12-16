@@ -1350,6 +1350,82 @@ def test_resume_save_accepts_compact_section_gap(client: TestClient) -> None:
     assert response.json()["data"]["resume"]["templateSettings"]["sectionGap"] == 0.6
 
 
+def test_section_line_heights_survive_resume_versions_copy_and_import(
+    client: TestClient,
+) -> None:
+    payload = resume_artifact_item()
+    payload["resume"]["sections"] = [
+        {"id": section_id, "kind": "experience", "title": "", "items": []}
+        for section_id in ("work-1", "work-2")
+    ]
+    defaults = {"bodyLineHeight": 1.5}
+    payload["templateSettings"] = defaults
+    created = client.post("/api/resumes", json=payload).json()["data"]["resume"]
+    assert created["templateSettings"] == defaults
+    path = f"/api/resumes/{created['id']}"
+    settings = {
+        **defaults,
+        "sectionLineHeights": {"basic": 1.25, "work-1": 1.1, "work-2": 2.2},
+    }
+    saved = client.put(path, json={**payload, "templateSettings": settings})
+    assert saved.status_code == 200
+    version_id = saved.json()["data"]["versionId"]
+    current = client.get(path).json()["data"]["resume"]
+    assert current["templateSettings"] == settings
+    copied = client.post(f"{path}/duplicate").json()["data"]["resume"]
+    assert copied["templateSettings"] == settings
+
+    reset = client.put(path, json=payload).json()["data"]["resume"]
+    assert reset["templateSettings"] == defaults
+    snapshot = client.get(f"{path}/versions/{version_id}").json()["data"]["resume"]
+    assert snapshot["templateSettings"] == settings
+    artifact = {
+        "format": "reseno.resume",
+        "formatVersion": 1,
+        "templates": [],
+        "resumes": [resume_save_payload(snapshot), resume_save_payload(reset)],
+    }
+    imported = client.post(
+        "/api/import/resume",
+        files={"file": ("resume.json", json.dumps(artifact), "application/json")},
+    )
+    assert imported.status_code == 200
+    assert imported.json()["data"]["resumes"] == artifact["resumes"]
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        None,
+        [],
+        {"": 1.5},
+        {"invalid id": 1.5},
+        {"basic": None},
+        {"basic": "1.5"},
+        {"basic": 1.09},
+        {"basic": 2.21},
+    ],
+)
+def test_invalid_section_line_heights_are_rejected(
+    client: TestClient, overrides: object
+) -> None:
+    payload = resume_artifact_item()
+    payload["templateSettings"] = {"sectionLineHeights": overrides}
+    assert client.post("/api/resumes", json=payload).status_code == 422
+    artifact = {
+        "format": "reseno.resume",
+        "formatVersion": 1,
+        "templates": [],
+        "resumes": [payload],
+    }
+    imported = client.post(
+        "/api/import/resume",
+        files={"file": ("resume.json", json.dumps(artifact), "application/json")},
+    )
+    assert imported.status_code == 400
+    assert imported.json()["message"] == "RESUME_ARTIFACT_INVALID"
+
+
 def test_resume_command_flow_owns_identity_versions_and_lifecycle(
     client: TestClient,
 ) -> None:
