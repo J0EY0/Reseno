@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, it, vi } from "vitest";
 
+import { createEmptyResume } from "@/lib/resume";
 import { normalizeResumeTitle, truncateResumeTitle } from "@/lib/resume-title";
 import {
   fitResumeToOnePage,
@@ -16,12 +17,16 @@ import {
 import {
   countResumeChanges,
   createResumeFingerprint,
+  createTemplateFingerprint,
 } from "@/lib/workspace-change-tracking";
 import { getWorkspaceRoute } from "@/lib/workspace-route";
 import { getMessagesSync } from "@/i18n";
 import { getBuiltinTemplatePreset } from "@/lib/template-presets";
 import backendPresets from "../../backend/app/services/template_presets.json";
-import { createResumeDetailItem } from "./helpers/resume-detail-fixtures";
+import {
+  createResumeDetailItem,
+  createResumeDetailTemplate,
+} from "./helpers/resume-detail-fixtures";
 
 it("ignores server metadata and preferences while counting edited document leaves", () => {
   const original = {
@@ -49,6 +54,43 @@ it("ignores server metadata and preferences while counting edited document leave
     },
   };
   expect(countResumeChanges(original, edited)).toBe(1);
+});
+
+it("detects changes to the order of resume sections", () => {
+  const resume = createEmptyResume();
+  const original = createResumeDetailItem({ resume });
+  const reordered = {
+    ...original,
+    resume: { ...resume, sections: resume.sections.toReversed() },
+  };
+  expect(createResumeFingerprint(reordered)).not.toBe(
+    createResumeFingerprint(original),
+  );
+});
+
+it("tracks nested content even when a key matches workspace metadata", () => {
+  const original = {
+    ...createResumeDetailItem(),
+    templateSettings: { bodyScale: 1, theme: 1.25 },
+  };
+  const edited = {
+    ...original,
+    templateSettings: { ...original.templateSettings, theme: 1.75 },
+  };
+  expect(countResumeChanges(original, edited)).toBe(1);
+  expect(createResumeFingerprint(edited)).not.toBe(
+    createResumeFingerprint(original),
+  );
+});
+
+it("ignores template key order while tracking typography edits", () => {
+  const template = createResumeDetailTemplate("custom");
+  const { fontSize, fontFamily } = template.typography;
+  const reordered = { ...template, typography: { fontSize, fontFamily } };
+  const fingerprint = createTemplateFingerprint(template);
+  expect(createTemplateFingerprint(reordered)).toBe(fingerprint);
+  reordered.typography.fontSize += 2;
+  expect(createTemplateFingerprint(reordered)).not.toBe(fingerprint);
 });
 
 it.each([
