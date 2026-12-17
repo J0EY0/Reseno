@@ -151,6 +151,28 @@ afterEach(() => {
 });
 
 describe("resume detail save", () => {
+  it("stays saved when the server returns settings in a different key order", async () => {
+    const edited = createResumeDetailItem({
+      templateSettings: { bodyScale: 1, bodyLineHeight: 1.5 },
+    });
+    const { edit, result } = renderSave({
+      save: async () =>
+        detail({
+          ...edited,
+          templateSettings: { bodyLineHeight: 1.5, bodyScale: 1 },
+          updatedAt: "saved",
+        }),
+    });
+    edit(edited);
+    expect(result.current.persistence.hasUnsavedChanges()).toBe(true);
+
+    await act(() => result.current.persistence.save());
+    expect(result.current.persistence.changeCount).toBe(0);
+    expect(result.current.persistence.hasUnsavedChanges()).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(saveResumeApi).toHaveBeenCalledOnce();
+  });
+
   it.each([
     [true, true],
     [false, true],
